@@ -1,0 +1,2783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE UNIVERSE IS BUGGED — How Particles From Space Change Computers</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & EDITORIAL RETRO-COMPUTING THEME
+       ========================================================================== */
+    :root {
+      --bg: #FAF7F0;
+      --bg-alt: #F2ECE1;
+      --ink: #1E1E24;
+      --ink-muted: #575766;
+      --border: #1E1E24;
+      --coral: #E84855;
+      --blue: #2B59C3;
+      --amber: #F4A261;
+      --emerald: #2A9D8F;
+      --terminal-bg: #14171F;
+      --terminal-panel: #1D2230;
+      --terminal-text: #E6EDF3;
+      --terminal-muted: #8B949E;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius: 10px;
+      --shadow: 4px 4px 0px #1E1E24;
+      --shadow-sm: 2px 2px 0px #1E1E24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg);
+      overflow-x: hidden;
+      padding-bottom: 6rem;
+    }
+
+    /* ==========================================================================
+       STICKY TOP PROGRESS BAR & CHAPTER NAVIGATOR
+       ========================================================================== */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(250, 247, 240, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .progress-track {
+      height: 4px;
+      width: 100%;
+      background: var(--bg-alt);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--coral), var(--emerald));
+      transition: width 0.1s linear;
+    }
+
+    .nav-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0.55rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .nav-inner::-webkit-scrollbar { display: none; }
+
+    .nav-brand {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      color: var(--ink);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .nav-brand .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--coral);
+      display: inline-block;
+      animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .nav-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.3rem 0.55rem;
+      border-radius: 999px;
+      border: 1.5px solid transparent;
+      color: var(--ink-muted);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .nav-pill:hover {
+      color: var(--ink);
+      background: var(--bg-alt);
+    }
+
+    .nav-pill.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    /* ==========================================================================
+       TYPOGRAPHY & LAYOUT CONTAINERS
+       ========================================================================== */
+    .story-container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    .hero {
+      padding: 3.5rem 0 2.25rem;
+      text-align: center;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 0.25rem 0.7rem;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      background: var(--bg-alt);
+      margin-bottom: 1rem;
+    }
+
+    .hero h1 {
+      font-family: var(--font-mono);
+      font-size: clamp(2.1rem, 6vw, 3.5rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.85rem;
+    }
+
+    .hero h1 .glitch-word {
+      color: var(--coral);
+      display: inline-block;
+      position: relative;
+    }
+
+    .hero-sub {
+      font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+      color: var(--ink-muted);
+      max-width: 580px;
+      margin: 0 auto 1.25rem;
+    }
+
+    .chapter {
+      padding: 3.25rem 0 2.25rem;
+      border-top: 2px dashed rgba(30, 30, 36, 0.16);
+      scroll-margin-top: 64px;
+    }
+
+    .chapter:first-of-type {
+      border-top: none;
+      padding-top: 1rem;
+    }
+
+    .chapter-tag {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--blue);
+      margin-bottom: 0.35rem;
+      display: block;
+    }
+
+    .chapter h2 {
+      font-family: var(--font-mono);
+      font-size: clamp(1.45rem, 3.6vw, 2rem);
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .prose {
+      font-size: 1.06rem;
+      margin-bottom: 1rem;
+      color: var(--ink);
+    }
+
+    .prose strong {
+      font-weight: 700;
+    }
+
+    .prose code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      background: var(--bg-alt);
+      border: 1px solid rgba(30, 30, 36, 0.18);
+      padding: 0.08rem 0.35rem;
+      border-radius: 5px;
+    }
+
+    .aside-note {
+      font-size: 0.94rem;
+      color: var(--ink-muted);
+      border-left: 3px solid var(--amber);
+      padding: 0.45rem 0.9rem;
+      margin: 1rem 0 1.25rem;
+      background: rgba(244, 162, 97, 0.09);
+      border-radius: 0 8px 8px 0;
+    }
+
+    /* ==========================================================================
+       INTERACTIVE STAGE & RETRO CONTROLS
+       ========================================================================== */
+    .stage {
+      background: #FFFFFF;
+      border: 2.5px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.15rem;
+      margin: 1.4rem 0 1.6rem;
+    }
+
+    .stage-dark {
+      background: var(--terminal-bg);
+      color: var(--terminal-text);
+      border: 2.5px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.15rem;
+      margin: 1.4rem 0 1.6rem;
+    }
+
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1.5px solid rgba(30, 30, 36, 0.12);
+    }
+
+    .stage-dark .stage-header {
+      border-bottom-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .stage-title {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0F131A;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      align-items: center;
+      margin-top: 0.85rem;
+    }
+
+    .btn {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.55rem 0.95rem;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn:hover {
+      background: var(--bg-alt);
+    }
+
+    .btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 var(--border);
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: #2349A3; }
+
+    .btn-coral {
+      background: var(--coral);
+      color: #FFFFFF;
+    }
+    .btn-coral:hover { background: #D13A47; }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #FFFFFF;
+    }
+    .btn-emerald:hover { background: #238478; }
+
+    .btn-amber {
+      background: var(--amber);
+      color: var(--ink);
+    }
+    .btn-amber:hover { background: #E59250; }
+
+    .btn-dark {
+      background: var(--terminal-panel);
+      color: var(--terminal-text);
+      border-color: #3A4256;
+    }
+    .btn-dark:hover { background: #262D40; }
+
+    .btn.selected {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    /* ==========================================================================
+       PREDICTION & INVESTIGATION BOXES
+       ========================================================================== */
+    .prompt-box {
+      background: var(--bg-alt);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+      margin: 1rem 0;
+    }
+
+    .prompt-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--coral);
+      margin-bottom: 0.35rem;
+    }
+
+    .prompt-q {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .feedback-banner {
+      margin-top: 0.8rem;
+      padding: 0.75rem 0.95rem;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: #FFFFFF;
+      font-size: 0.94rem;
+      display: none;
+    }
+
+    .feedback-banner.show {
+      display: block;
+      animation: fadeSlide 0.2s ease;
+    }
+
+    .feedback-banner.good {
+      border-color: var(--emerald);
+      background: rgba(42, 157, 143, 0.1);
+    }
+
+    .feedback-banner.warn {
+      border-color: var(--amber);
+      background: rgba(244, 162, 97, 0.14);
+    }
+
+    .feedback-banner.bad {
+      border-color: var(--coral);
+      background: rgba(232, 72, 85, 0.1);
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       BINARY BIT TILES (EXPERIMENTS 1, 2, 4, 5)
+       ========================================================================== */
+    .bit-register {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 0.45rem;
+      margin: 0.85rem 0;
+    }
+
+    .bit-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--terminal-panel);
+      border: 2px solid #394256;
+      border-radius: 8px;
+      padding: 0.45rem 0.2rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bit-tile:hover {
+      border-color: var(--amber);
+      transform: translateY(-2px);
+    }
+
+    .bit-tile:active {
+      transform: scale(0.95);
+    }
+
+    .bit-tile .bit-weight {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--terminal-muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .bit-tile .bit-val {
+      font-family: var(--font-mono);
+      font-size: clamp(1.15rem, 3vw, 1.55rem);
+      font-weight: 800;
+      color: #6B7280;
+      line-height: 1.1;
+    }
+
+    .bit-tile.is-one {
+      background: rgba(43, 89, 195, 0.28);
+      border-color: #5C88F5;
+    }
+
+    .bit-tile.is-one .bit-val {
+      color: #FFFFFF;
+    }
+
+    .bit-tile.is-flipped {
+      background: rgba(232, 72, 85, 0.32);
+      border-color: var(--coral);
+      box-shadow: 0 0 12px rgba(232, 72, 85, 0.4);
+    }
+
+    .bit-tile.is-flipped .bit-val {
+      color: #FF8A93;
+    }
+
+    .bit-tile.is-fixed {
+      background: rgba(42, 157, 143, 0.28);
+      border-color: var(--emerald);
+    }
+
+    .bit-tile.pop {
+      animation: bitPop 0.22s ease;
+    }
+
+    @keyframes bitPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .decimal-readout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: #0D1017;
+      border: 1.5px solid #2A3142;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      font-family: var(--font-mono);
+    }
+
+    .decimal-big {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--amber);
+    }
+
+    .decimal-math {
+      font-size: 0.84rem;
+      color: var(--terminal-muted);
+    }
+
+    /* ==========================================================================
+       CASE STUDY CALLOUT (MARIO 64)
+       ========================================================================== */
+    .case-study {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: #FFFFFF;
+      overflow: hidden;
+      margin: 1.4rem 0;
+    }
+
+    .case-study-head {
+      background: var(--ink);
+      color: var(--bg);
+      padding: 0.65rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .case-study-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    .case-col {
+      padding: 0.95rem 1rem;
+      font-size: 0.92rem;
+    }
+
+    .case-col:first-child {
+      border-right: 2px dashed rgba(30, 30, 36, 0.16);
+      background: rgba(42, 157, 143, 0.06);
+    }
+
+    .case-col:last-child {
+      background: rgba(244, 162, 97, 0.08);
+    }
+
+    .case-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      margin-bottom: 0.45rem;
+    }
+
+    .badge-fact { background: var(--emerald); color: #FFF; }
+    .badge-hyp { background: var(--amber); color: var(--ink); }
+
+    /* ==========================================================================
+       DISCLAIMER BANNER (EXP 4)
+       ========================================================================== */
+    .disclaimer-banner {
+      background: rgba(244, 162, 97, 0.16);
+      border: 2px solid var(--amber);
+      border-radius: 8px;
+      padding: 0.7rem 0.95rem;
+      font-size: 0.88rem;
+      margin-bottom: 1rem;
+      display: flex;
+      gap: 0.6rem;
+      align-items: flex-start;
+    }
+
+    /* ==========================================================================
+       SPLIT LAYOUTS FOR INSPECTORS & SANDBOX
+       ========================================================================== */
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .mem-panel {
+      background: var(--terminal-bg);
+      color: var(--terminal-text);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      font-family: var(--font-mono);
+    }
+
+    .mem-row {
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #2A3142;
+    }
+
+    .mem-row:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .mem-label {
+      font-size: 0.72rem;
+      color: var(--terminal-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.4rem;
+    }
+
+    .mini-bits {
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+    }
+
+    .mini-bit {
+      width: 30px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--terminal-panel);
+      border: 1.5px solid #3D475E;
+      border-radius: 5px;
+      color: #8B949E;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    .mini-bit:hover { border-color: var(--amber); }
+    .mini-bit.is-one { background: rgba(43, 89, 195, 0.35); border-color: #5C88F5; color: #FFF; }
+    .mini-bit.is-flipped { background: rgba(232, 72, 85, 0.38); border-color: var(--coral); color: #FF9EA6; }
+
+    /* Palette buttons for Voxel Sandbox */
+    .palette-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .pal-btn {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.35rem 0.6rem;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .pal-btn.active {
+      background: var(--ink);
+      color: #FFF;
+    }
+
+    .pal-swatch {
+      width: 12px;
+      height: 12px;
+      border: 1px solid rgba(0,0,0,0.4);
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* ==========================================================================
+       STAT PILLS & SLIDERS
+       ========================================================================== */
+    .stat-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.55rem;
+      margin-top: 0.85rem;
+    }
+
+    .stat-box {
+      background: var(--terminal-panel);
+      border: 1.5px solid #2D3548;
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+      font-family: var(--font-mono);
+    }
+
+    .stat-box .s-lbl {
+      font-size: 0.68rem;
+      color: var(--terminal-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-box .s-val {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #FFF;
+    }
+
+    .slider-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+
+    .slider-card {
+      background: var(--bg-alt);
+      border: 1.5px solid rgba(30, 30, 36, 0.22);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       FINAL SANDBOX BIT GRIDS
+       ========================================================================== */
+    .lab-grids {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+      margin: 0.9rem 0;
+    }
+
+    .lab-grid-panel {
+      background: var(--terminal-bg);
+      color: var(--terminal-text);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+    }
+
+    .lab-grid-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-bottom: 0.55rem;
+    }
+
+    .bit-matrix {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 3px;
+    }
+
+    .matrix-cell {
+      aspect-ratio: 1;
+      border-radius: 3px;
+      background: #2B59C3;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      color: rgba(255,255,255,0.75);
+      transition: transform 0.1s ease, background 0.15s ease;
+      user-select: none;
+    }
+
+    .matrix-cell:hover { transform: scale(1.18); z-index: 2; }
+    .matrix-cell.state-intact { background: #264896; }
+    .matrix-cell.state-corrupt { background: var(--coral); color: #FFF; font-weight: 800; }
+    .matrix-cell.state-fixed { background: var(--emerald); color: #FFF; font-weight: 800; }
+    .matrix-cell.state-detected { background: var(--amber); color: var(--ink); font-weight: 800; }
+
+    /* ==========================================================================
+       INTRO FREEZE OVERLAY
+       ========================================================================== */
+    .freeze-overlay {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(232, 72, 85, 0.14) 0px,
+        rgba(232, 72, 85, 0.14) 2px,
+        rgba(15, 19, 26, 0.22) 2px,
+        rgba(15, 19, 26, 0.22) 4px
+      );
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    .freeze-overlay.active {
+      display: flex;
+      animation: glitchFlash 0.25s ease;
+    }
+
+    @keyframes glitchFlash {
+      0% { filter: invert(0.8); }
+      50% { transform: translateX(3px); }
+      100% { filter: none; transform: none; }
+    }
+
+    .freeze-badge {
+      background: var(--coral);
+      color: #FFF;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 0.35rem 0.85rem;
+      border: 2px solid #FFF;
+      border-radius: 6px;
+      letter-spacing: 0.08em;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+
+    /* ==========================================================================
+       RESPONSIVE ADJUSTMENTS
+       ========================================================================== */
+    @media (max-width: 720px) {
+      .split-grid,
+      .case-study-grid,
+      .lab-grids {
+        grid-template-columns: 1fr;
+      }
+      .case-col:first-child {
+        border-right: none;
+        border-bottom: 2px dashed rgba(30, 30, 36, 0.16);
+      }
+      .bit-register {
+        gap: 0.3rem;
+      }
+      .bit-tile {
+        padding: 0.35rem 0.1rem;
+      }
+      .bit-matrix {
+        grid-template-columns: repeat(8, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       STICKY CHAPTER NAVIGATOR & PROGRESS BAR
+       ======================================================================== -->
+  <nav class="top-nav" aria-label="Chapter Navigation">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="nav-inner">
+      <a href="#intro" class="nav-brand"><span class="dot"></span> THE UNIVERSE IS BUGGED</a>
+      <div class="nav-links" id="navLinks">
+        <a href="#intro" class="nav-pill active" data-sec="intro">0. Glitch</a>
+        <a href="#exp1" class="nav-pill" data-sec="exp1">1. Bits</a>
+        <a href="#exp2" class="nav-pill" data-sec="exp2">2. Break It</a>
+        <a href="#exp3" class="nav-pill" data-sec="exp3">3. Space</a>
+        <a href="#exp4" class="nav-pill" data-sec="exp4">4. Voxels</a>
+        <a href="#exp5" class="nav-pill" data-sec="exp5">5. Shield</a>
+        <a href="#sandbox" class="nav-pill" data-sec="sandbox">6. Lab</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="story-container">
+
+    <!-- ======================================================================
+         HERO HEADER
+         ====================================================================== -->
+    <header class="hero">
+      <span class="hero-kicker">An Interactive Explorable Explanation</span>
+      <h1>THE UNIVERSE IS <span class="glitch-word">BUGGED</span></h1>
+      <p class="hero-sub">How invisible particles from outer space can reach inside your computer and rewrite reality—one bit at a time.</p>
+    </header>
+
+    <!-- ======================================================================
+         SECTION 0: INTRODUCTION — A VERY STRANGE GLITCH
+         ====================================================================== -->
+    <section class="chapter" id="intro">
+      <span class="chapter-tag">Introduction</span>
+      <h2>A Very Strange Glitch</h2>
+      <p class="prose">
+        Meet <strong>Pip</strong>. Pip lives in a tiny, perfectly ordinary pixel-art game.
+        No cheat codes. No broken controller. Just a simple jump button.
+      </p>
+      <p class="prose">
+        Go ahead—make Pip jump <strong>three times</strong>. Watch closely.
+      </p>
+
+      <div class="stage">
+        <div class="stage-header">
+          <span class="stage-title">🕹️ PIP'S PLATFORMER // JUMPS: <span id="introJumpCount">0</span> / 3</span>
+          <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--ink-muted);">Space / ↑ or click JUMP</span>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="introCanvas" width="720" height="300"></canvas>
+          <div class="freeze-overlay" id="introFreezeOverlay">
+            <div class="freeze-badge">⚡ SIGNAL INTERRUPTED // FRAME FROZEN</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="introJumpBtn">⬆️ JUMP (Space)</button>
+          <button class="btn" id="introLeftBtn">◀</button>
+          <button class="btn" id="introRightBtn">▶</button>
+          <button class="btn" id="introReplayBtn">↺ Replay Glitch</button>
+          <button class="btn btn-dark" id="introPeekBtn" style="margin-left:auto;display:none;">🔍 Peek Under the Hood</button>
+        </div>
+
+        <!-- Hidden Memory Peek Panel -->
+        <div id="introHoodPanel" style="display:none;margin-top:0.85rem;" class="mem-panel">
+          <div style="font-size:0.78rem;color:var(--amber);margin-bottom:0.4rem;">MEMORY ADDRESS 0x00F4 (PIP_HEIGHT_Y):</div>
+          <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center;font-size:1.05rem;">
+            <div>BEFORE: <span style="color:#8B949E;">00010100</span></div>
+            <div style="color:var(--coral);font-weight:800;">→</div>
+            <div>AFTER: <span style="color:var(--coral);font-weight:800;text-decoration:underline;">1</span><span>0010100</span></div>
+          </div>
+          <div style="font-size:0.78rem;color:var(--terminal-muted);margin-top:0.4rem;">
+            Wait… only ONE single digit changed from <code>0</code> to <code>1</code>. Why did that teleport Pip to the ceiling? Let's find out below.
+          </div>
+        </div>
+      </div>
+
+      <!-- Investigation Prompt (revealed after 3rd jump freeze) -->
+      <div class="prompt-box" id="introInvestigation" style="display:none;">
+        <div class="prompt-label">Pause &amp; Investigate</div>
+        <div class="prompt-q">Whoa. Wait a minute. Pip just teleported to the ceiling on jump #3. What do you think happened?</div>
+        <div class="btn-row" id="introTheories">
+          <button class="btn" data-theory="bug">A bug in the game code?</button>
+          <button class="btn" data-theory="key">A sticky jump key?</button>
+          <button class="btn" data-theory="cheat">A secret cheat code?</button>
+          <button class="btn" data-theory="space">A particle from outer space?</button>
+        </div>
+        <div class="feedback-banner" id="introFeedback"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 1: EXPERIMENT 1 — WHAT IS A BIT?
+         ====================================================================== -->
+    <section class="chapter" id="exp1">
+      <span class="chapter-tag">Experiment 1</span>
+      <h2>What Is a Bit?</h2>
+      <p class="prose">
+        Inside a computer, there are no cartoons, no platforms, and no Pip. There are only tiny electrical switches called <strong>bits</strong>. Each bit can only be <strong>0</strong> (off) or <strong>1</strong> (on).
+      </p>
+      <p class="prose">
+        To count higher than 1, computers line up 8 bits in a row. Each slot is worth <strong>double</strong> the slot to its right: <code>1, 2, 4, 8, 16, 32, 64, 128</code>.
+      </p>
+
+      <!-- Prediction Prompt -->
+      <div class="prompt-box">
+        <div class="prompt-label">Make a Prediction First</div>
+        <div class="prompt-q">Right now, the memory below stores <code>00001010</code> (which equals <strong>10</strong>). What will happen if you flip the leftmost bit (128) from 0 to 1?</div>
+        <div class="btn-row" id="exp1PredBtns">
+          <button class="btn" data-pred="11">It becomes 11</button>
+          <button class="btn" data-pred="110">It becomes 110</button>
+          <button class="btn" data-pred="138">It becomes 138</button>
+        </div>
+        <div class="feedback-banner" id="exp1PredFeedback"></div>
+      </div>
+
+      <div class="stage-dark">
+        <div class="stage-header">
+          <span class="stage-title">💾 8-BIT MEMORY REGISTER (CLICK ANY BIT TO FLIP)</span>
+          <button class="btn btn-dark" id="exp1ResetBtn" style="padding:0.3rem 0.65rem;font-size:0.74rem;">Reset to 10</button>
+        </div>
+
+        <div class="bit-register" id="exp1Register"></div>
+
+        <div class="decimal-readout">
+          <div>
+            <div style="font-size:0.7rem;color:var(--terminal-muted);text-transform:uppercase;">Decimal Value</div>
+            <div class="decimal-big" id="exp1Decimal">10</div>
+          </div>
+          <div class="decimal-math" id="exp1Math">8 + 2 = 10</div>
+        </div>
+
+        <!-- Mini Challenges -->
+        <div style="margin-top:0.9rem;padding-top:0.8rem;border-top:1px solid #2A3142;display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;justify-content:space-between;">
+          <div style="font-family:var(--font-mono);font-size:0.8rem;">
+            <span style="color:var(--amber);font-weight:800;">MINI-CHALLENGE:</span>
+            <span id="exp1ChallengeText">Try making the number <strong>42</strong>!</span>
+          </div>
+          <span id="exp1ChallengeStatus" style="font-family:var(--font-mono);font-size:0.78rem;color:var(--emerald);font-weight:700;"></span>
+        </div>
+      </div>
+
+      <p class="prose">
+        Notice the trick? Not all bits are equal. Flipping the rightmost bit barely nudges the number by <strong>1</strong>. Flipping the leftmost bit launches it by <strong>128</strong>.
+      </p>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 2: EXPERIMENT 2 — BREAK THE GAME
+         ====================================================================== -->
+    <section class="chapter" id="exp2">
+      <span class="chapter-tag">Experiment 2</span>
+      <h2>Break the Game</h2>
+      <p class="prose">
+        Now let's wire that 8-bit register directly into <strong>Pip's height</strong>.
+        Flip any bit below and watch what happens to Pip in real time. Try flipping the <code>1</code> bit… then try flipping the <code>128</code> bit.
+      </p>
+
+      <div class="stage">
+        <div class="stage-header">
+          <span class="stage-title">🎮 LIVE MEMORY HACK // PIP'S Y-HEIGHT (0–255 PX)</span>
+          <button class="btn" id="exp2ResetBtn" style="padding:0.3rem 0.7rem;font-size:0.75rem;">↺ Reset Position</button>
+        </div>
+
+        <div class="canvas-wrap" style="margin-bottom:0.85rem;">
+          <canvas id="exp2Canvas" width="720" height="260"></canvas>
+        </div>
+
+        <div class="mem-panel">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:0.5rem;margin-bottom:0.6rem;font-size:0.78rem;">
+            <div>ORIGINAL: <span id="exp2OrigBin" style="color:#8B949E;">00010100</span> (<span id="exp2OrigDec">20</span> px)</div>
+            <div>MODIFIED: <span id="exp2ModBin" style="color:var(--amber);font-weight:800;">00010100</span> (<span id="exp2ModDec">20</span> px)</div>
+          </div>
+          <div class="bit-register" id="exp2Register" style="margin:0.4rem 0 0;"></div>
+          <div id="exp2Status" style="font-size:0.78rem;color:var(--terminal-muted);margin-top:0.6rem;">
+            Click any bit above to corrupt Pip's height coordinate.
+          </div>
+        </div>
+      </div>
+
+      <!-- Super Mario 64 Case Study -->
+      <div class="case-study">
+        <div class="case-study-head">📜 REAL-WORLD CASE STUDY: THE 2013 SUPER MARIO 64 "UPWARP"</div>
+        <div class="case-study-grid">
+          <div class="case-col">
+            <span class="case-badge badge-fact">PROVEN FACTS</span>
+            <p>During a 2013 livestream speedrun of <em>Tick Tock Clock</em>, Mario suddenly teleported straight upward—saving valuable seconds. Investigators later proved that flipping <strong>one specific bit</strong> in Mario's stored height byte reproduces the exact upward warp.</p>
+          </div>
+          <div class="case-col">
+            <span class="case-badge badge-hyp">PROPOSED EXPLANATION</span>
+            <p>A stray <strong>cosmic ray</strong> flipping that bit inside the Nintendo 64's RAM is the most famous hypothesis. It's physically plausible—but <em>not proven</em>. Hardware wear, dirty cartridge pins, or a tiny voltage glitch can also flip a bit.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 3: EXPERIMENT 3 — SOMETHING FROM SPACE
+         ====================================================================== -->
+    <section class="chapter" id="exp3">
+      <span class="chapter-tag">Experiment 3</span>
+      <h2>Something From Space</h2>
+      <p class="prose">
+        Wait—how could a particle from outer space possibly touch a microchip on your desk?
+        Every second, high-energy protons from distant supernovae slam into Earth's upper atmosphere, shattering air molecules into a cascade of secondary particles called an <strong>air shower</strong>.
+      </p>
+
+      <!-- Part A: Cosmic Ray Air Shower -->
+      <div class="stage">
+        <div class="stage-header">
+          <span class="stage-title">☄️ PART A: COSMIC RAY AIR SHOWER</span>
+          <div style="display:flex;gap:0.35rem;" id="exp3AltBtns">
+            <button class="btn selected" data-alt="sea" style="padding:0.28rem 0.6rem;font-size:0.72rem;">Sea Level</button>
+            <button class="btn" data-alt="plane" style="padding:0.28rem 0.6rem;font-size:0.72rem;">Airplane</button>
+            <button class="btn" data-alt="space" style="padding:0.28rem 0.6rem;font-size:0.72rem;">Space</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="showerCanvas" width="720" height="250"></canvas>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-coral" id="fireShowerBtn">⚡ Fire Cosmic Ray</button>
+          <span id="showerInfo" style="font-family:var(--font-mono);font-size:0.78rem;color:var(--ink-muted);">
+            Altitude: Sea Level — thick atmosphere absorbs most particles.
+          </span>
+        </div>
+      </div>
+
+      <p class="prose">
+        When one of those secondary particles zips through a silicon memory chip, it leaves a tiny trail of electrical charge.
+        <strong>Crucial detail:</strong> most hits do <em>nothing</em>! A bit only flips if a particle hits the sensitive region <em>and</em> deposits enough charge to cross the tipping point.
+      </p>
+
+      <!-- Part B: Semiconductor Memory Cell -->
+      <div class="stage-dark">
+        <div class="stage-header">
+          <span class="stage-title">🔬 PART B: INSIDE ONE MEMORY CELL</span>
+          <div style="font-family:var(--font-mono);font-size:0.8rem;">
+            STORED BIT: <span id="cellBitBadge" style="background:var(--blue);color:#FFF;padding:0.15rem 0.5rem;border-radius:4px;font-weight:800;">1</span>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="cellCanvas" width="720" height="240"></canvas>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:0.8rem;align-items:center;margin-top:0.85rem;">
+          <button class="btn btn-coral" id="fireCellOneBtn">☄️ Fire 1 Particle</button>
+          <button class="btn btn-amber" id="fireCellBurstBtn">💥 Fire Burst (10)</button>
+          <button class="btn btn-dark" id="resetCellBtn">↺ Reset Cell</button>
+          <div style="flex:1;min-width:170px;font-family:var(--font-mono);font-size:0.76rem;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.2rem;">
+              <span>Particle Energy</span>
+              <span id="energyVal" style="color:var(--amber);">Medium</span>
+            </div>
+            <input type="range" id="energySlider" min="1" max="3" step="1" value="2" />
+          </div>
+        </div>
+
+        <div class="stat-bar">
+          <div class="stat-box"><div class="s-lbl">Particles Fired</div><div class="s-val" id="statFired">0</div></div>
+          <div class="stat-box"><div class="s-lbl">Direct Hits</div><div class="s-val" id="statHits" style="color:var(--amber);">0</div></div>
+          <div class="stat-box"><div class="s-lbl">Actual Bit Flips</div><div class="s-val" id="statFlips" style="color:var(--coral);">0</div></div>
+        </div>
+      </div>
+
+      <p class="aside-note">
+        Engineers call this a <strong>Single-Event Upset (SEU)</strong>. It's rare and probabilistic—most particles pass straight through your laptop without leaving a mark.
+      </p>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 4: EXPERIMENT 4 — MINECRAFT HAS A MEMORY PROBLEM
+         ====================================================================== -->
+    <section class="chapter" id="exp4">
+      <span class="chapter-tag">Experiment 4</span>
+      <h2>Minecraft Has a Memory Problem</h2>
+
+      <div class="disclaimer-banner">
+        <span style="font-size:1.1rem;">⚠️</span>
+        <div><strong>Constructed Illustration:</strong> This is an original mini voxel toy designed to demonstrate how memory corruption works—not a claim about actual Minecraft glitches.</div>
+      </div>
+
+      <p class="prose">
+        In a block-building game, every block is just a bundle of numbers in memory: its <strong>Block ID</strong> (what it is), its <strong>X/Y Coordinates</strong> (where it is), and your <strong>Inventory Count</strong> (how many you have).
+        Place or click any block below, then flip its bits to corrupt the world!
+      </p>
+
+      <div class="stage">
+        <div class="stage-header">
+          <span class="stage-title">🧱 MINI VOXEL SANDBOX (CLICK GRID TO PLACE / INSPECT)</span>
+          <div style="display:flex;gap:0.45rem;">
+            <button class="btn btn-coral" id="voxelZapBtn" style="padding:0.32rem 0.7rem;font-size:0.75rem;">⚡ Zap Random Bit!</button>
+            <button class="btn" id="voxelResetBtn" style="padding:0.32rem 0.7rem;font-size:0.75rem;">↺ Reset World</button>
+          </div>
+        </div>
+
+        <div class="palette-row" id="voxelPalette"></div>
+
+        <div class="split-grid">
+          <div class="canvas-wrap">
+            <canvas id="voxelCanvas" width="440" height="310"></canvas>
+          </div>
+
+          <!-- Live Binary Memory Inspector -->
+          <div class="mem-panel" id="voxelInspector">
+            <div style="font-size:0.76rem;color:var(--amber);font-weight:800;margin-bottom:0.65rem;">
+              SELECTED BLOCK MEMORY
+            </div>
+
+            <div class="mem-row">
+              <div class="mem-label">
+                <span>Block ID (4-bit)</span>
+                <span id="voxIdName" style="color:#FFF;">Grass (1)</span>
+              </div>
+              <div class="mini-bits" id="voxIdBits"></div>
+            </div>
+
+            <div class="mem-row">
+              <div class="mem-label">
+                <span>Coord X (0–9) &amp; Y (0–6)</span>
+                <span id="voxCoordVal" style="color:#FFF;">X:4, Y:5</span>
+              </div>
+              <div style="display:flex;gap:0.65rem;align-items:center;flex-wrap:wrap;">
+                <div>
+                  <div style="font-size:0.62rem;color:var(--terminal-muted);margin-bottom:2px;">X (4-bit)</div>
+                  <div class="mini-bits" id="voxXBits"></div>
+                </div>
+                <div>
+                  <div style="font-size:0.62rem;color:var(--terminal-muted);margin-bottom:2px;">Y (3-bit)</div>
+                  <div class="mini-bits" id="voxYBits"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mem-row">
+              <div class="mem-label">
+                <span>Inventory Count (8-bit)</span>
+                <span id="voxInvVal" style="color:var(--emerald);font-weight:800;">4 blocks</span>
+              </div>
+              <div class="mini-bits" id="voxInvBits"></div>
+            </div>
+
+            <div id="voxLog" style="font-size:0.74rem;color:var(--terminal-muted);margin-top:0.5rem;">
+              Tip: Flip the leftmost bit of Inventory Count to give yourself +128 blocks—or flip Block ID ≥ 8 to create a glitch block!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 5: EXPERIMENT 5 — PROTECT THE MEMORY
+         ====================================================================== -->
+    <section class="chapter" id="exp5">
+      <span class="chapter-tag">Experiment 5</span>
+      <h2>Protect the Memory</h2>
+      <p class="prose">
+        If space can randomly flip bits inside computers, how do spacecraft, airplanes, and data centers survive?
+        They don't build magical shields—they use <strong>clever math and redundancy</strong>.
+      </p>
+
+      <div class="prompt-box">
+        <div class="prompt-label">Quick Prediction</div>
+        <div class="prompt-q">A <strong>Parity Bit</strong> adds one extra bit so the total number of 1s is always even. If 1 cosmic ray flips a bit, what can the Parity system do?</div>
+        <div class="btn-row" id="exp5PredBtns">
+          <button class="btn" data-pred="fix">Automatically fix the broken bit</button>
+          <button class="btn" data-pred="spot">Spot the error, but not know which bit flipped</button>
+          <button class="btn" data-pred="nothing">Nothing at all</button>
+        </div>
+        <div class="feedback-banner" id="exp5PredFeedback"></div>
+      </div>
+
+      <div class="stage-dark">
+        <div class="stage-header">
+          <span class="stage-title">🛡️ SPACECRAFT THRUSTER COMMAND: <code>1011</code></span>
+          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;" id="exp5ModeBtns">
+            <button class="btn btn-dark selected" data-mode="none" style="padding:0.3rem 0.65rem;font-size:0.74rem;">1. Unprotected</button>
+            <button class="btn btn-dark" data-mode="parity" style="padding:0.3rem 0.65rem;font-size:0.74rem;">2. Parity Bit</button>
+            <button class="btn btn-dark" data-mode="tmr" style="padding:0.3rem 0.65rem;font-size:0.74rem;">3. Redundant (TMR)</button>
+          </div>
+        </div>
+
+        <div id="exp5Visual" style="margin:0.85rem 0;"></div>
+
+        <div id="exp5Outcome" style="padding:0.75rem 0.9rem;border-radius:8px;background:#0D1017;border:1.5px solid #2A3142;font-family:var(--font-mono);font-size:0.84rem;">
+          Status: <span style="color:var(--emerald);font-weight:800;">NOMINAL — Command 1011 intact.</span>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-coral" id="exp5Zap1Btn">☄️ Fire 1 Cosmic Ray</button>
+          <button class="btn btn-amber" id="exp5StormBtn">⚡ Fire Solar Storm (3 Hits)</button>
+          <button class="btn btn-dark" id="exp5ResetBtn">↺ Reset Bits</button>
+          <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--terminal-muted);margin-left:auto;">Or click any bit manually</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SECTION 6: FINAL SANDBOX — THE COSMIC RAY LAB
+         ====================================================================== -->
+    <section class="chapter" id="sandbox">
+      <span class="chapter-tag">Final Sandbox</span>
+      <h2>The Cosmic Ray Lab</h2>
+      <p class="prose">
+        Now you're the lead reliability engineer. Crank up the altitude, resize the memory, flip bits by hand, and run repeated trials to see how <strong>Unprotected</strong> and <strong>Protected</strong> computers hold up against the universe.
+      </p>
+
+      <div class="stage">
+        <div class="stage-header">
+          <span class="stage-title">🧪 INTERACTIVE SIMULATOR // UNPROTECTED VS. PROTECTED</span>
+          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;" id="labModeBtns">
+            <button class="btn selected" data-labmode="tmr" style="padding:0.28rem 0.65rem;font-size:0.74rem;">ECC / TMR Correction</button>
+            <button class="btn" data-labmode="parity" style="padding:0.28rem 0.65rem;font-size:0.74rem;">Parity Detection</button>
+            <button class="btn" data-labmode="off" style="padding:0.28rem 0.65rem;font-size:0.74rem;">Correction Off</button>
+          </div>
+        </div>
+
+        <!-- Parameter Sliders -->
+        <div class="slider-group">
+          <div class="slider-card">
+            <div class="slider-top"><span>Memory Size</span><span id="labSizeVal">32 bits</span></div>
+            <input type="range" id="labSizeSlider" min="8" max="128" step="8" value="32" />
+          </div>
+          <div class="slider-card">
+            <div class="slider-top"><span>Particle Exposure</span><span id="labFluxVal">Airplane</span></div>
+            <input type="range" id="labFluxSlider" min="1" max="4" step="1" value="2" />
+          </div>
+          <div class="slider-card">
+            <div class="slider-top"><span>Upset Probability</span><span id="labProbVal">35%</span></div>
+            <input type="range" id="labProbSlider" min="5" max="100" step="5" value="35" />
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="btn-row" style="margin-top:0;margin-bottom:0.85rem;">
+          <button class="btn btn-primary" id="labRun1Btn">▶ Run 1 Trial</button>
+          <button class="btn btn-emerald" id="labRun25Btn">⏩ Run 25 Trials</button>
+          <button class="btn btn-amber" id="labAutoBtn">🔁 Auto-Run: OFF</button>
+          <button class="btn" id="labResetBtn">↺ Reset Lab</button>
+        </div>
+
+        <!-- Side-by-Side Live Memory Grids -->
+        <div class="lab-grids">
+          <div class="lab-grid-panel">
+            <div class="lab-grid-head">
+              <span>UNPROTECTED SYSTEM</span>
+              <span id="labUnprotStatus" style="color:var(--coral);">0 failures</span>
+            </div>
+            <div class="bit-matrix" id="labUnprotMatrix"></div>
+          </div>
+          <div class="lab-grid-panel">
+            <div class="lab-grid-head">
+              <span id="labProtTitle">PROTECTED (ECC/TMR)</span>
+              <span id="labProtStatus" style="color:var(--emerald);">0 failures</span>
+            </div>
+            <div class="bit-matrix" id="labProtMatrix"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:0.9rem;font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);margin-bottom:0.85rem;">
+          <span><span style="display:inline-block;width:10px;height:10px;background:#264896;border-radius:2px;"></span> Intact</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:var(--coral);border-radius:2px;"></span> Uncorrected Flip</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:var(--emerald);border-radius:2px;"></span> Auto-Corrected</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:var(--amber);border-radius:2px;"></span> Detected Only</span>
+          <span style="margin-left:auto;">Click any cell to flip manually!</span>
+        </div>
+
+        <!-- Real-Time Results Graph -->
+        <div class="canvas-wrap">
+          <canvas id="labChartCanvas" width="720" height="220"></canvas>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div class="stat-bar">
+          <div class="stat-box"><div class="s-lbl">Total Trials</div><div class="s-val" id="mTrials">0</div></div>
+          <div class="stat-box"><div class="s-lbl">Cosmic Strikes</div><div class="s-val" id="mStrikes">0</div></div>
+          <div class="stat-box"><div class="s-lbl">Auto-Corrected</div><div class="s-val" id="mFixed" style="color:var(--emerald);">0</div></div>
+          <div class="stat-box"><div class="s-lbl">Unprot. Failures</div><div class="s-val" id="mUnprotFail" style="color:var(--coral);">0</div></div>
+          <div class="stat-box"><div class="s-lbl">Prot. Failures</div><div class="s-val" id="mProtFail" style="color:var(--amber);">0</div></div>
+        </div>
+      </div>
+
+      <p class="prose" style="text-align:center;margin-top:2rem;color:var(--ink-muted);font-size:0.95rem;">
+        The universe really is a little bit bugged—and yet, thanks to a few extra bits of math, our machines keep humming along beneath a constant rain of starlight.
+      </p>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       COMPLETE APPLICATION LOGIC
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         UTILITIES & NAVIGATION PROGRESS
+         ====================================================================== */
+      const sections = ['intro', 'exp1', 'exp2', 'exp3', 'exp4', 'exp5', 'sandbox'];
+      const navPills = document.querySelectorAll('.nav-pill');
+      const progressFill = document.getElementById('progressFill');
+
+      function updateScrollProgress() {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressFill.style.width = pct + '%';
+
+        let current = 'intro';
+        for (const id of sections) {
+          const el = document.getElementById(id);
+          if (el && el.getBoundingClientRect().top <= 140) {
+            current = id;
+          }
+        }
+        navPills.forEach(p => p.classList.toggle('active', p.dataset.sec === current));
+      }
+      window.addEventListener('scroll', updateScrollProgress, { passive: true });
+
+      function toBin(num, len = 8) {
+        return (num >>> 0).toString(2).padStart(len, '0').slice(-len);
+      }
+
+      /* Shared pixel-art Pip sprite drawer */
+      function drawPip(ctx, x, y, scale, facingRight, glitchTint) {
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        if (!facingRight) {
+          ctx.translate(24 * scale, 0);
+          ctx.scale(-1, 1);
+        }
+        const s = scale;
+        // Antenna
+        ctx.fillStyle = glitchTint ? '#E84855' : '#F4A261';
+        ctx.fillRect(10 * s, 0, 4 * s, 4 * s);
+        ctx.fillStyle = '#1E1E24';
+        ctx.fillRect(11 * s, 4 * s, 2 * s, 3 * s);
+        // Body
+        ctx.fillStyle = glitchTint ? '#FF6B78' : '#2B59C3';
+        ctx.fillRect(4 * s, 7 * s, 16 * s, 14 * s);
+        // Belly highlight
+        ctx.fillStyle = glitchTint ? '#FFD1D6' : '#5C88F5';
+        ctx.fillRect(6 * s, 9 * s, 12 * s, 8 * s);
+        // Eyes
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(10 * s, 10 * s, 4 * s, 4 * s);
+        ctx.fillRect(15 * s, 10 * s, 4 * s, 4 * s);
+        ctx.fillStyle = '#1E1E24';
+        ctx.fillRect(12 * s, 11 * s, 2 * s, 2 * s);
+        ctx.fillRect(17 * s, 11 * s, 2 * s, 2 * s);
+        // Feet
+        ctx.fillStyle = '#1E1E24';
+        ctx.fillRect(6 * s, 21 * s, 4 * s, 3 * s);
+        ctx.fillRect(14 * s, 21 * s, 4 * s, 3 * s);
+        ctx.restore();
+      }
+
+      /* ======================================================================
+         SECTION 0: INTRO PLATFORMER & THE STRANGE GLITCH
+         ====================================================================== */
+      const introCanvas = document.getElementById('introCanvas');
+      const introCtx = introCanvas.getContext('2d');
+      const introJumpCountEl = document.getElementById('introJumpCount');
+      const introFreezeOverlay = document.getElementById('introFreezeOverlay');
+      const introInvestigation = document.getElementById('introInvestigation');
+      const introPeekBtn = document.getElementById('introPeekBtn');
+      const introHoodPanel = document.getElementById('introHoodPanel');
+      const introFeedback = document.getElementById('introFeedback');
+
+      const introState = {
+        x: 160,
+        y: 212,
+        vx: 0,
+        vy: 0,
+        groundY: 212,
+        onGround: true,
+        facingRight: true,
+        jumps: 0,
+        frozen: false,
+        sparkTimer: 0,
+        sparkX: 0,
+        sparkY: 0,
+        keys: { left: false, right: false }
+      };
+
+      function triggerIntroJump() {
+        if (introState.frozen) return;
+        if (!introState.onGround) return;
+        introState.jumps++;
+        introJumpCountEl.textContent = Math.min(introState.jumps, 3);
+        introState.onGround = false;
+
+        if (introState.jumps === 3) {
+          // The Glitch! Brief blue spark + impossible warp to ceiling + freeze
+          introState.sparkTimer = 18;
+          introState.sparkX = introState.x + 18;
+          introState.sparkY = introState.y + 12;
+          introState.y = 26;
+          introState.vy = 0;
+          introState.frozen = true;
+          introFreezeOverlay.classList.add('active');
+          introInvestigation.style.display = 'block';
+          introPeekBtn.style.display = 'inline-block';
+        } else {
+          introState.vy = -8.6;
+        }
+      }
+
+      function resetIntro() {
+        introState.x = 160;
+        introState.y = introState.groundY;
+        introState.vx = 0;
+        introState.vy = 0;
+        introState.onGround = true;
+        introState.jumps = 0;
+        introState.frozen = false;
+        introState.sparkTimer = 0;
+        introJumpCountEl.textContent = '0';
+        introFreezeOverlay.classList.remove('active');
+      }
+
+      document.getElementById('introJumpBtn').addEventListener('click', triggerIntroJump);
+      document.getElementById('introReplayBtn').addEventListener('click', resetIntro);
+      introPeekBtn.addEventListener('click', () => {
+        const open = introHoodPanel.style.display === 'block';
+        introHoodPanel.style.display = open ? 'none' : 'block';
+      });
+
+      // Optional left/right buttons
+      const leftBtn = document.getElementById('introLeftBtn');
+      const rightBtn = document.getElementById('introRightBtn');
+      ['mousedown', 'touchstart'].forEach(ev => {
+        leftBtn.addEventListener(ev, (e) => { e.preventDefault(); introState.keys.left = true; });
+        rightBtn.addEventListener(ev, (e) => { e.preventDefault(); introState.keys.right = true; });
+      });
+      ['mouseup', 'mouseleave', 'touchend'].forEach(ev => {
+        leftBtn.addEventListener(ev, () => { introState.keys.left = false; });
+        rightBtn.addEventListener(ev, () => { introState.keys.right = false; });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement.tagName === 'INPUT') return;
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+          const rect = introCanvas.getBoundingClientRect();
+          if (rect.top < window.innerHeight && rect.bottom > 0) {
+            e.preventDefault();
+            triggerIntroJump();
+          }
+        }
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') introState.keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') introState.keys.right = true;
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') introState.keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') introState.keys.right = false;
+      });
+
+      // Theory Investigation
+      const theoryResponses = {
+        bug: { cls: 'warn', text: 'Good instinct! 99.9% of the time, weird behavior is a software bug. But here, the jump code was identical on jumps 1, 2, and 3. Try clicking "Peek Under the Hood"!' },
+        key: { cls: 'warn', text: 'A sticky key might make Pip jump twice—not teleport instantly to the ceiling! Click "Peek Under the Hood" to see what actually changed.' },
+        cheat: { cls: 'warn', text: 'No secret Konami code here! Something changed Pip\'s memory directly without asking the game. Click "Peek Under the Hood" to inspect.' },
+        space: { cls: 'good', text: 'Wild guess—and you might just be onto something! Click "Peek Under the Hood" to see the single flipped digit, then scroll down to Experiment 1 to decode it.' }
+      };
+      document.getElementById('introTheories').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-theory]');
+        if (!btn) return;
+        document.querySelectorAll('#introTheories button').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        const r = theoryResponses[btn.dataset.theory];
+        introFeedback.className = 'feedback-banner show ' + r.cls;
+        introFeedback.textContent = r.text;
+      });
+
+      function updateAndDrawIntro() {
+        if (!introState.frozen) {
+          if (introState.keys.left) { introState.vx = -3.2; introState.facingRight = false; }
+          else if (introState.keys.right) { introState.vx = 3.2; introState.facingRight = true; }
+          else { introState.vx *= 0.75; }
+
+          introState.x = Math.max(20, Math.min(660, introState.x + introState.vx));
+          introState.vy += 0.45;
+          introState.y += introState.vy;
+
+          if (introState.y >= introState.groundY) {
+            introState.y = introState.groundY;
+            introState.vy = 0;
+            introState.onGround = true;
+          }
+        }
+        if (introState.sparkTimer > 0) introState.sparkTimer--;
+
+        const ctx = introCtx;
+        // Sky
+        ctx.fillStyle = '#D9EEFF';
+        ctx.fillRect(0, 0, 720, 300);
+
+        // Pixel Clouds
+        ctx.fillStyle = '#FFFFFF';
+        [[90, 46, 60], [310, 34, 80], [540, 56, 65]].forEach(([cx, cy, cw]) => {
+          ctx.fillRect(cx, cy, cw, 16);
+          ctx.fillRect(cx + 12, cy - 10, cw - 24, 12);
+        });
+
+        // Floating Platforms
+        ctx.fillStyle = '#8D5B4C';
+        ctx.fillRect(340, 175, 110, 14);
+        ctx.fillStyle = '#2A9D8F';
+        ctx.fillRect(340, 170, 110, 6);
+
+        ctx.fillStyle = '#8D5B4C';
+        ctx.fillRect(510, 130, 100, 14);
+        ctx.fillStyle = '#2A9D8F';
+        ctx.fillRect(510, 125, 100, 6);
+
+        // Ground
+        ctx.fillStyle = '#2A9D8F';
+        ctx.fillRect(0, 248, 720, 12);
+        ctx.fillStyle = '#6C4A3F';
+        ctx.fillRect(0, 260, 720, 40);
+
+        // Glitch trail if frozen
+        if (introState.frozen) {
+          ctx.strokeStyle = 'rgba(43, 89, 195, 0.45)';
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(introState.x + 18, introState.groundY + 18);
+          ctx.lineTo(introState.x + 18, introState.y + 36);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Draw Pip
+        drawPip(ctx, introState.x, introState.y, 1.5, introState.facingRight, introState.frozen);
+
+        // Brief blue cosmic spark
+        if (introState.sparkTimer > 0) {
+          ctx.strokeStyle = '#38BDF8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(introState.sparkX - 18, introState.sparkY - 18);
+          ctx.lineTo(introState.sparkX + 18, introState.sparkY + 18);
+          ctx.moveTo(introState.sparkX + 18, introState.sparkY - 18);
+          ctx.lineTo(introState.sparkX - 18, introState.sparkY + 18);
+          ctx.stroke();
+        }
+      }
+
+      /* ======================================================================
+         SECTION 1: EXPERIMENT 1 — WHAT IS A BIT?
+         ====================================================================== */
+      const exp1Register = document.getElementById('exp1Register');
+      const exp1Decimal = document.getElementById('exp1Decimal');
+      const exp1Math = document.getElementById('exp1Math');
+      const exp1PredFeedback = document.getElementById('exp1PredFeedback');
+      const exp1ChallengeText = document.getElementById('exp1ChallengeText');
+      const exp1ChallengeStatus = document.getElementById('exp1ChallengeStatus');
+
+      let exp1Value = 10; // 00001010
+      let exp1ChallengeStage = 1;
+
+      function renderExp1(popIdx = -1) {
+        exp1Register.innerHTML = '';
+        const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+        const parts = [];
+
+        weights.forEach((w, idx) => {
+          const isOne = (exp1Value & w) !== 0;
+          if (isOne) parts.push(w);
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'bit-tile' + (isOne ? ' is-one' : '') + (idx === popIdx ? ' pop' : '');
+          tile.innerHTML = `<span class="bit-weight">${w}</span><span class="bit-val">${isOne ? 1 : 0}</span>`;
+          tile.addEventListener('click', () => {
+            exp1Value ^= w;
+            renderExp1(idx);
+            checkExp1Challenge(w);
+          });
+          exp1Register.appendChild(tile);
+        });
+
+        exp1Decimal.textContent = exp1Value;
+        exp1Math.textContent = parts.length ? parts.join(' + ') + ' = ' + exp1Value : '0';
+      }
+
+      function checkExp1Challenge(flippedWeight) {
+        if (exp1ChallengeStage === 1 && exp1Value === 42) {
+          exp1ChallengeStatus.textContent = '🎉 Nailed it! 32 + 8 + 2 = 42!';
+          setTimeout(() => {
+            exp1ChallengeStage = 2;
+            exp1ChallengeText.innerHTML = 'Now flip <strong>ONE</strong> bit to cause the biggest jump possible!';
+            exp1ChallengeStatus.textContent = '';
+          }, 1800);
+        } else if (exp1ChallengeStage === 2 && flippedWeight === 128) {
+          exp1ChallengeStatus.textContent = '🚀 Boom! Flipping the 128 bit is a massive leap!';
+        }
+      }
+
+      document.getElementById('exp1ResetBtn').addEventListener('click', () => {
+        exp1Value = 10;
+        renderExp1();
+      });
+
+      document.getElementById('exp1PredBtns').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-pred]');
+        if (!btn) return;
+        document.querySelectorAll('#exp1PredBtns button').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        const p = btn.dataset.pred;
+        if (p === '138') {
+          exp1PredFeedback.className = 'feedback-banner show good';
+          exp1PredFeedback.textContent = 'Spot on! 10 + 128 = 138. Go ahead—click the leftmost 128 bit below to see it happen live!';
+        } else {
+          exp1PredFeedback.className = 'feedback-banner show warn';
+          exp1PredFeedback.textContent = 'Not quite! Remember each slot adds its own weight. Click the leftmost 128 bit below to see the surprise!';
+        }
+      });
+
+      renderExp1();
+
+      /* ======================================================================
+         SECTION 2: EXPERIMENT 2 — BREAK THE GAME
+         ====================================================================== */
+      const exp2Canvas = document.getElementById('exp2Canvas');
+      const exp2Ctx = exp2Canvas.getContext('2d');
+      const exp2Register = document.getElementById('exp2Register');
+      const exp2OrigBin = document.getElementById('exp2OrigBin');
+      const exp2OrigDec = document.getElementById('exp2OrigDec');
+      const exp2ModBin = document.getElementById('exp2ModBin');
+      const exp2ModDec = document.getElementById('exp2ModDec');
+      const exp2Status = document.getElementById('exp2Status');
+
+      const EXP2_ORIG = 20; // 00010100
+      let exp2Height = EXP2_ORIG;
+      let exp2DisplayHeight = EXP2_ORIG;
+
+      function renderExp2Register(popIdx = -1) {
+        exp2Register.innerHTML = '';
+        const weights = [128, 64, 32, 16, 8, 4, 2, 1];
+        weights.forEach((w, idx) => {
+          const isOne = (exp2Height & w) !== 0;
+          const origOne = (EXP2_ORIG & w) !== 0;
+          const isFlipped = isOne !== origOne;
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'bit-tile' + (isOne ? ' is-one' : '') + (isFlipped ? ' is-flipped' : '') + (idx === popIdx ? ' pop' : '');
+          tile.innerHTML = `<span class="bit-weight">${w}</span><span class="bit-val">${isOne ? 1 : 0}</span>`;
+          tile.addEventListener('click', () => {
+            exp2Height ^= w;
+            renderExp2Register(idx);
+            const diff = exp2Height - EXP2_ORIG;
+            if (diff === 0) {
+              exp2Status.textContent = 'Back to original height (20 px).';
+            } else if (Math.abs(diff) >= 128) {
+              exp2Status.innerHTML = `<span style="color:var(--coral);font-weight:700;">WHOA! Flipping the 128 bit warped Pip by ${diff > 0 ? '+' : ''}${diff} px—just like the Intro glitch!</span>`;
+            } else {
+              exp2Status.textContent = `Pip shifted by ${diff > 0 ? '+' : ''}${diff} px from original height.`;
+            }
+          });
+          exp2Register.appendChild(tile);
+        });
+
+        exp2OrigBin.textContent = toBin(EXP2_ORIG, 8);
+        exp2OrigDec.textContent = EXP2_ORIG;
+        exp2ModBin.textContent = toBin(exp2Height, 8);
+        exp2ModDec.textContent = exp2Height;
+      }
+
+      document.getElementById('exp2ResetBtn').addEventListener('click', () => {
+        exp2Height = EXP2_ORIG;
+        renderExp2Register();
+        exp2Status.textContent = 'Reset to original height (20 px).';
+      });
+
+      function updateAndDrawExp2() {
+        exp2DisplayHeight += (exp2Height - exp2DisplayHeight) * 0.22;
+        const ctx = exp2Ctx;
+        ctx.fillStyle = '#D9EEFF';
+        ctx.fillRect(0, 0, 720, 260);
+
+        // Height ruler on left
+        ctx.fillStyle = 'rgba(30,30,36,0.12)';
+        for (let h = 0; h <= 240; h += 40) {
+          const py = 230 - (h / 255) * 195;
+          ctx.fillRect(0, py, 720, 1);
+          ctx.fillStyle = '#575766';
+          ctx.font = '11px monospace';
+          ctx.fillText(h + 'px', 8, py - 3);
+          ctx.fillStyle = 'rgba(30,30,36,0.12)';
+        }
+
+        // Ground
+        ctx.fillStyle = '#2A9D8F';
+        ctx.fillRect(0, 232, 720, 10);
+        ctx.fillStyle = '#6C4A3F';
+        ctx.fillRect(0, 242, 720, 18);
+
+        // Ghost of original position
+        const origY = 230 - (EXP2_ORIG / 255) * 195 - 36;
+        ctx.globalAlpha = 0.25;
+        drawPip(ctx, 340, origY, 1.5, true, false);
+        ctx.globalAlpha = 1;
+
+        // Current Pip
+        const curY = 230 - (exp2DisplayHeight / 255) * 195 - 36;
+        drawPip(ctx, 340, curY, 1.5, true, exp2Height !== EXP2_ORIG);
+      }
+
+      renderExp2Register();
+
+      /* ======================================================================
+         SECTION 3: EXPERIMENT 3 — COSMIC RAY AIR SHOWER & MEMORY CELL
+         ====================================================================== */
+      // Part A: Air Shower
+      const showerCanvas = document.getElementById('showerCanvas');
+      const showerCtx = showerCanvas.getContext('2d');
+      const showerInfo = document.getElementById('showerInfo');
+      let showerAlt = 'sea';
+      let showerParticles = [];
+      let showerTimer = 0;
+
+      const altMeta = {
+        sea: { label: 'Sea Level — thick atmosphere absorbs most particles.', rate: 110, skyTop: '#0B132B', skyBot: '#3A506B', reachProb: 0.25 },
+        plane: { label: 'Airplane (35,000 ft) — ~100x more cosmic rays than sea level!', rate: 55, skyTop: '#070B19', skyBot: '#1C2541', reachProb: 0.6 },
+        space: { label: 'Space Orbit — zero atmospheric shielding! Direct primary hits.', rate: 25, skyTop: '#02040A', skyBot: '#090D16', reachProb: 0.95 }
+      };
+
+      function spawnCosmicShower() {
+        const startX = 100 + Math.random() * 520;
+        showerParticles.push({
+          x: startX,
+          y: 0,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: 4.5,
+          type: 'primary',
+          splitY: showerAlt === 'space' ? 999 : 45 + Math.random() * 45,
+          alive: true
+        });
+      }
+
+      document.getElementById('fireShowerBtn').addEventListener('click', spawnCosmicShower);
+      document.getElementById('exp3AltBtns').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-alt]');
+        if (!btn) return;
+        document.querySelectorAll('#exp3AltBtns button').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        showerAlt = btn.dataset.alt;
+        showerInfo.textContent = 'Altitude: ' + altMeta[showerAlt].label;
+      });
+
+      function updateAndDrawShower() {
+        const meta = altMeta[showerAlt];
+        showerTimer++;
+        if (showerTimer >= meta.rate) {
+          showerTimer = 0;
+          spawnCosmicShower();
+        }
+
+        const ctx = showerCtx;
+        const grad = ctx.createLinearGradient(0, 0, 0, 250);
+        grad.addColorStop(0, meta.skyTop);
+        grad.addColorStop(1, meta.skyBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 720, 250);
+
+        // Atmosphere band label
+        if (showerAlt !== 'space') {
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          ctx.fillRect(0, 45, 720, 55);
+          ctx.fillStyle = 'rgba(255,255,255,0.4)';
+          ctx.font = '11px monospace';
+          ctx.fillText('UPPER ATMOSPHERE', 12, 62);
+        } else {
+          ctx.fillStyle = 'rgba(255,255,255,0.4)';
+          ctx.font = '11px monospace';
+          ctx.fillText('DEEP SPACE (NO ATMOSPHERE)', 12, 22);
+        }
+
+        // Microchip at bottom
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(280, 218, 160, 26);
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(280, 218, 160, 26);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = '11px monospace';
+        ctx.fillText('SILICON MICROCHIP', 302, 235);
+
+        // Update particles
+        const nextList = [];
+        for (const p of showerParticles) {
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.type === 'primary' && p.y >= p.splitY) {
+            // Collision! Spawn secondary shower
+            const count = 4 + Math.floor(Math.random() * 4);
+            for (let i = 0; i < count; i++) {
+              nextList.push({
+                x: p.x,
+                y: p.y,
+                vx: (Math.random() - 0.5) * 4.2,
+                vy: 2.8 + Math.random() * 2.4,
+                type: 'secondary',
+                maxY: Math.random() < meta.reachProb ? 248 : 130 + Math.random() * 75,
+                alive: true
+              });
+            }
+            // Flash
+            ctx.fillStyle = '#F4A261';
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+            ctx.fill();
+            continue;
+          }
+
+          if (p.y < (p.maxY || 250)) {
+            nextList.push(p);
+            ctx.strokeStyle = p.type === 'primary' ? '#F4A261' : '#38BDF8';
+            ctx.lineWidth = p.type === 'primary' ? 2.5 : 1.5;
+            ctx.beginPath();
+            ctx.moveTo(p.x - p.vx * 3, p.y - p.vy * 3);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          }
+        }
+        showerParticles = nextList;
+      }
+
+      // Part B: Semiconductor Memory Cell
+      const cellCanvas = document.getElementById('cellCanvas');
+      const cellCtx = cellCanvas.getContext('2d');
+      const cellBitBadge = document.getElementById('cellBitBadge');
+      const energySlider = document.getElementById('energySlider');
+      const energyVal = document.getElementById('energyVal');
+      const statFired = document.getElementById('statFired');
+      const statHits = document.getElementById('statHits');
+      const statFlips = document.getElementById('statFlips');
+
+      const cellState = {
+        bit: 1,
+        charge: 1.0, // 1.0 = full charge (bit 1), 0.0 = empty (bit 0)
+        fired: 0,
+        hits: 0,
+        flips: 0,
+        trails: [],
+        lastMsg: 'Fire particles to test the memory cell.'
+      };
+
+      const energyLabels = { 1: 'Low', 2: 'Medium', 3: 'High' };
+      energySlider.addEventListener('input', () => {
+        energyVal.textContent = energyLabels[energySlider.value];
+      });
+
+      function fireCellParticle() {
+        cellState.fired++;
+        const energy = Number(energySlider.value); // 1, 2, 3
+        const x = 140 + Math.random() * 440;
+        const sensitiveLeft = 285;
+        const sensitiveRight = 435;
+        const isHit = x >= sensitiveLeft && x <= sensitiveRight;
+
+        let flipped = false;
+        if (isHit) {
+          cellState.hits++;
+          // Deposit charge proportional to energy + randomness
+          const deposit = (energy * 0.26) + Math.random() * 0.32;
+          if (cellState.bit === 1) {
+            cellState.charge = Math.max(0, cellState.charge - deposit);
+            if (cellState.charge < 0.45) {
+              cellState.bit = 0;
+              cellState.charge = 0;
+              cellState.flips++;
+              flipped = true;
+            }
+          } else {
+            cellState.charge = Math.min(1, cellState.charge + deposit);
+            if (cellState.charge > 0.55) {
+              cellState.bit = 1;
+              cellState.charge = 1;
+              cellState.flips++;
+              flipped = true;
+            }
+          }
+          cellState.lastMsg = flipped
+            ? '⚡ UPSET! Charge crossed threshold — bit flipped!'
+            : 'Direct hit, but charge stayed safe — cell recovered.';
+        } else {
+          cellState.lastMsg = 'Particle missed the sensitive silicon region.';
+        }
+
+        cellState.trails.push({ x, life: 24, isHit, flipped });
+        updateCellUI();
+      }
+
+      function updateCellUI() {
+        statFired.textContent = cellState.fired;
+        statHits.textContent = cellState.hits;
+        statFlips.textContent = cellState.flips;
+        cellBitBadge.textContent = cellState.bit;
+        cellBitBadge.style.background = cellState.bit === 1 ? '#2B59C3' : '#E84855';
+      }
+
+      document.getElementById('fireCellOneBtn').addEventListener('click', fireCellParticle);
+      document.getElementById('fireCellBurstBtn').addEventListener('click', () => {
+        for (let i = 0; i < 10; i++) {
+          setTimeout(fireCellParticle, i * 65);
+        }
+      });
+      document.getElementById('resetCellBtn').addEventListener('click', () => {
+        cellState.bit = 1;
+        cellState.charge = 1.0;
+        cellState.fired = 0;
+        cellState.hits = 0;
+        cellState.flips = 0;
+        cellState.trails = [];
+        cellState.lastMsg = 'Cell reset to stored bit 1.';
+        updateCellUI();
+      });
+
+      function updateAndDrawCell() {
+        // Gentle recovery toward stable state (1.0 or 0.0)
+        const target = cellState.bit === 1 ? 1.0 : 0.0;
+        cellState.charge += (target - cellState.charge) * 0.06;
+
+        const ctx = cellCtx;
+        ctx.fillStyle = '#0F131A';
+        ctx.fillRect(0, 0, 720, 240);
+
+        // Silicon substrate
+        ctx.fillStyle = '#1E2536';
+        ctx.fillRect(100, 110, 520, 95);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(100, 110, 520, 95);
+
+        // Sensitive Depletion Region
+        ctx.fillStyle = 'rgba(43, 89, 195, 0.25)';
+        ctx.fillRect(285, 110, 150, 75);
+        ctx.strokeStyle = '#5C88F5';
+        ctx.strokeRect(285, 110, 150, 75);
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '11px monospace';
+        ctx.fillText('SENSITIVE REGION', 306, 128);
+
+        // Charge level bar inside sensitive region
+        const barH = Math.round(cellState.charge * 46);
+        ctx.fillStyle = cellState.bit === 1 ? '#38BDF8' : '#E84855';
+        ctx.fillRect(305, 180 - barH, 110, barH);
+
+        // Threshold dashed line
+        ctx.strokeStyle = '#F4A261';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(285, 157);
+        ctx.lineTo(435, 157);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#F4A261';
+        ctx.fillText('FLIP THRESHOLD', 444, 161);
+
+        // Particle trails
+        cellState.trails = cellState.trails.filter(t => t.life > 0);
+        for (const t of cellState.trails) {
+          t.life--;
+          ctx.globalAlpha = t.life / 24;
+          ctx.strokeStyle = t.flipped ? '#E84855' : (t.isHit ? '#F4A261' : '#64748B');
+          ctx.lineWidth = t.flipped ? 3.5 : 2;
+          ctx.beginPath();
+          ctx.moveTo(t.x - 14, 0);
+          ctx.lineTo(t.x + 14, 240);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        // Status text
+        ctx.fillStyle = '#E2E8F0';
+        ctx.font = '12px monospace';
+        ctx.fillText(cellState.lastMsg, 16, 228);
+      }
+
+      /* ======================================================================
+         SECTION 4: EXPERIMENT 4 — MINI VOXEL SANDBOX
+         ====================================================================== */
+      const voxelCanvas = document.getElementById('voxelCanvas');
+      const voxelCtx = voxelCanvas.getContext('2d');
+      const voxelPalette = document.getElementById('voxelPalette');
+      const voxIdName = document.getElementById('voxIdName');
+      const voxIdBits = document.getElementById('voxIdBits');
+      const voxCoordVal = document.getElementById('voxCoordVal');
+      const voxXBits = document.getElementById('voxXBits');
+      const voxYBits = document.getElementById('voxYBits');
+      const voxInvVal = document.getElementById('voxInvVal');
+      const voxInvBits = document.getElementById('voxInvBits');
+      const voxLog = document.getElementById('voxLog');
+
+      const BLOCKS = {
+        0: { name: 'Air', color: null },
+        1: { name: 'Grass', color: '#2A9D8F', top: '#43C6AC' },
+        2: { name: 'Stone', color: '#6C757D', top: '#9099A2' },
+        3: { name: 'Wood', color: '#8D5B4C', top: '#B07B6B' },
+        4: { name: 'Water', color: '#2B59C3', top: '#5C88F5' },
+        5: { name: 'Lava', color: '#E84855', top: '#F4A261' },
+        6: { name: 'Diamond', color: '#38BDF8', top: '#BAE6FD' },
+        7: { name: 'TNT', color: '#D62828', top: '#EAE2B7' }
+      };
+
+      const COLS = 10, ROWS = 7, CELL = 44;
+      let voxelGrid = [];
+      let activeBrush = 1;
+      let selectedCell = { x: 4, y: 5 };
+      let invCount = 4; // 00000100
+      let voxTick = 0;
+
+      function initVoxelWorld() {
+        voxelGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        for (let x = 0; x < COLS; x++) {
+          voxelGrid[6][x] = 2; // Stone base
+          voxelGrid[5][x] = 1; // Grass layer
+        }
+        voxelGrid[4][2] = 3;
+        voxelGrid[3][2] = 3;
+        voxelGrid[4][7] = 6;
+        voxelGrid[4][5] = 7;
+        selectedCell = { x: 4, y: 5 };
+        invCount = 4;
+        renderVoxelInspector();
+      }
+
+      // Build Palette
+      [1, 2, 3, 4, 5, 6, 7].forEach(id => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pal-btn' + (id === activeBrush ? ' active' : '');
+        b.innerHTML = `<span class="pal-swatch" style="background:${BLOCKS[id].color}"></span>${BLOCKS[id].name}`;
+        b.addEventListener('click', () => {
+          activeBrush = id;
+          document.querySelectorAll('.pal-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+        });
+        voxelPalette.appendChild(b);
+      });
+
+      voxelCanvas.addEventListener('click', (e) => {
+        const rect = voxelCanvas.getBoundingClientRect();
+        const scaleX = voxelCanvas.width / rect.width;
+        const scaleY = voxelCanvas.height / rect.height;
+        const gx = Math.floor(((e.clientX - rect.left) * scaleX) / CELL);
+        const gy = Math.floor(((e.clientY - rect.top) * scaleY) / CELL);
+        if (gx < 0 || gx >= COLS || gy < 0 || gy >= ROWS) return;
+
+        if (voxelGrid[gy][gx] === 0 && invCount > 0) {
+          voxelGrid[gy][gx] = activeBrush;
+          invCount = Math.max(0, invCount - 1);
+        }
+        selectedCell = { x: gx, y: gy };
+        renderVoxelInspector();
+      });
+
+      function renderMiniBits(container, value, bits, onFlip) {
+        container.innerHTML = '';
+        for (let i = bits - 1; i >= 0; i--) {
+          const mask = 1 << i;
+          const isOne = (value & mask) !== 0;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mini-bit' + (isOne ? ' is-one' : '');
+          btn.textContent = isOne ? '1' : '0';
+          btn.addEventListener('click', () => onFlip(value ^ mask));
+          container.appendChild(btn);
+        }
+      }
+
+      function renderVoxelInspector() {
+        const { x, y } = selectedCell;
+        const id = voxelGrid[y][x];
+        const bInfo = BLOCKS[id];
+        voxIdName.textContent = bInfo ? `${bInfo.name} (${id})` : `GLITCH_ID (${id})`;
+        voxIdName.style.color = bInfo ? '#FFFFFF' : '#E84855';
+
+        renderMiniBits(voxIdBits, id, 4, (newId) => {
+          voxelGrid[y][x] = newId;
+          voxLog.textContent = newId >= 8
+            ? `Corrupted Block ID ${newId}! Game doesn't recognize it—rendering glitch static.`
+            : `Transformed block at (${x},${y}) into ${BLOCKS[newId].name}!`;
+          renderVoxelInspector();
+        });
+
+        voxCoordVal.textContent = `X:${x}, Y:${y}`;
+        renderMiniBits(voxXBits, x, 4, (newX) => {
+          const clampedX = newX % COLS;
+          const blk = voxelGrid[y][x];
+          voxelGrid[y][x] = 0;
+          voxelGrid[y][clampedX] = blk;
+          selectedCell.x = clampedX;
+          voxLog.textContent = `Teleported block horizontally to X:${clampedX}!`;
+          renderVoxelInspector();
+        });
+
+        renderMiniBits(voxYBits, y, 3, (newY) => {
+          const clampedY = newY % ROWS;
+          const blk = voxelGrid[y][x];
+          voxelGrid[y][x] = 0;
+          voxelGrid[clampedY][x] = blk;
+          selectedCell.y = clampedY;
+          voxLog.textContent = `Teleported block vertically to Y:${clampedY}!`;
+          renderVoxelInspector();
+        });
+
+        voxInvVal.textContent = `${invCount} blocks`;
+        renderMiniBits(voxInvBits, invCount, 8, (newInv) => {
+          invCount = newInv;
+          voxLog.textContent = `Inventory count jumped to ${invCount} blocks!`;
+          renderVoxelInspector();
+        });
+      }
+
+      document.getElementById('voxelZapBtn').addEventListener('click', () => {
+        const pick = Math.floor(Math.random() * 3);
+        const { x, y } = selectedCell;
+        if (pick === 0) {
+          const bit = 1 << Math.floor(Math.random() * 4);
+          voxelGrid[y][x] ^= bit;
+          voxLog.textContent = '⚡ Cosmic ray zapped the selected Block ID!';
+        } else if (pick === 1) {
+          const bit = 1 << Math.floor(Math.random() * 8);
+          invCount ^= bit;
+          voxLog.textContent = `⚡ Cosmic ray zapped your Inventory Count to ${invCount}!`;
+        } else {
+          const rx = Math.floor(Math.random() * COLS);
+          const ry = Math.floor(Math.random() * ROWS);
+          voxelGrid[ry][rx] = 8 + Math.floor(Math.random() * 8);
+          selectedCell = { x: rx, y: ry };
+          voxLog.textContent = `⚡ Cosmic ray corrupted block at (${rx},${ry})!`;
+        }
+        renderVoxelInspector();
+      });
+
+      document.getElementById('voxelResetBtn').addEventListener('click', initVoxelWorld);
+
+      function drawVoxelWorld() {
+        voxTick++;
+        const ctx = voxelCtx;
+        ctx.fillStyle = '#D9EEFF';
+        ctx.fillRect(0, 0, 440, 310);
+
+        for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) {
+            const px = x * CELL;
+            const py = y * CELL;
+            const id = voxelGrid[y][x];
+
+            // Subtle grid
+            ctx.strokeStyle = 'rgba(30,30,36,0.08)';
+            ctx.strokeRect(px, py, CELL, CELL);
+
+            if (id > 0) {
+              const info = BLOCKS[id];
+              if (info) {
+                ctx.fillStyle = info.color;
+                ctx.fillRect(px + 2, py + 2, CELL - 4, CELL - 4);
+                ctx.fillStyle = info.top;
+                ctx.fillRect(px + 2, py + 2, CELL - 4, 8);
+                if (id === 7) {
+                  ctx.fillStyle = '#FFFFFF';
+                  ctx.font = 'bold 11px monospace';
+                  ctx.fillText('TNT', px + 11, py + 27);
+                }
+              } else {
+                // Corrupted / Glitch Block!
+                for (let gy = 0; gy < 4; gy++) {
+                  for (let gx = 0; gx < 4; gx++) {
+                    ctx.fillStyle = ((gx + gy + Math.floor(voxTick / 6)) % 2 === 0) ? '#E84855' : '#14171F';
+                    ctx.fillRect(px + 2 + gx * 10, py + 2 + gy * 10, 10, 10);
+                  }
+                }
+              }
+            }
+
+            // Selection highlight
+            if (x === selectedCell.x && y === selectedCell.y) {
+              ctx.strokeStyle = '#F4A261';
+              ctx.lineWidth = 3;
+              ctx.strokeRect(px + 2, py + 2, CELL - 4, CELL - 4);
+              ctx.lineWidth = 1;
+            }
+          }
+        }
+      }
+
+      initVoxelWorld();
+
+      /* ======================================================================
+         SECTION 5: EXPERIMENT 5 — PROTECT THE MEMORY
+         ====================================================================== */
+      const exp5Visual = document.getElementById('exp5Visual');
+      const exp5Outcome = document.getElementById('exp5Outcome');
+      const exp5PredFeedback = document.getElementById('exp5PredFeedback');
+
+      const ORIG_CMD = [1, 0, 1, 1];
+      let exp5Mode = 'none'; // 'none' | 'parity' | 'tmr'
+      let exp5Bits = [];
+
+      function initExp5Bits() {
+        if (exp5Mode === 'none') {
+          exp5Bits = [...ORIG_CMD];
+        } else if (exp5Mode === 'parity') {
+          const sum = ORIG_CMD.reduce((a, b) => a + b, 0);
+          exp5Bits = [...ORIG_CMD, sum % 2]; // even parity bit
+        } else {
+          // TMR: 3 copies of each of the 4 bits (12 bits total)
+          exp5Bits = [
+            1, 1, 1,
+            0, 0, 0,
+            1, 1, 1,
+            1, 1, 1
+          ];
+        }
+        renderExp5();
+      }
+
+      function renderExp5() {
+        exp5Visual.innerHTML = '';
+
+        if (exp5Mode === 'none') {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:0.5rem;justify-content:center;';
+          exp5Bits.forEach((b, i) => {
+            const flipped = b !== ORIG_CMD[i];
+            const tile = document.createElement('button');
+            tile.className = 'bit-tile' + (b ? ' is-one' : '') + (flipped ? ' is-flipped' : '');
+            tile.style.width = '64px';
+            tile.innerHTML = `<span class="bit-weight">BIT ${i}</span><span class="bit-val">${b}</span>`;
+            tile.addEventListener('click', () => { exp5Bits[i] ^= 1; renderExp5(); });
+            row.appendChild(tile);
+          });
+          exp5Visual.appendChild(row);
+
+          const curStr = exp5Bits.join('');
+          if (curStr === ORIG_CMD.join('')) {
+            exp5Outcome.innerHTML = 'Status: <span style="color:var(--emerald);font-weight:800;">NOMINAL</span> — Thruster command <code>1011</code> intact.';
+          } else {
+            exp5Outcome.innerHTML = `Status: <span style="color:var(--coral);font-weight:800;">SILENT CORRUPTION!</span> Computer blindly executes <code>${curStr}</code> instead of <code>1011</code>.`;
+          }
+        } else if (exp5Mode === 'parity') {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;';
+          const origParity = ORIG_CMD.reduce((a, b) => a + b, 0) % 2;
+          exp5Bits.forEach((b, i) => {
+            const isParity = i === 4;
+            const origVal = isParity ? origParity : ORIG_CMD[i];
+            const flipped = b !== origVal;
+            const tile = document.createElement('button');
+            tile.className = 'bit-tile' + (b ? ' is-one' : '') + (flipped ? ' is-flipped' : '');
+            tile.style.width = '68px';
+            if (isParity) tile.style.borderStyle = 'dashed';
+            tile.innerHTML = `<span class="bit-weight">${isParity ? 'PARITY' : 'BIT ' + i}</span><span class="bit-val">${b}</span>`;
+            tile.addEventListener('click', () => { exp5Bits[i] ^= 1; renderExp5(); });
+            row.appendChild(tile);
+          });
+          exp5Visual.appendChild(row);
+
+          const totalOnes = exp5Bits.reduce((a, b) => a + b, 0);
+          const dataStr = exp5Bits.slice(0, 4).join('');
+          if (totalOnes % 2 !== 0) {
+            exp5Outcome.innerHTML = `Status: <span style="color:var(--amber);font-weight:800;">CORRUPTION DETECTED!</span> Odd number of 1s (${totalOnes}). System halts safely—but cannot auto-fix it.`;
+          } else if (dataStr !== ORIG_CMD.join('')) {
+            exp5Outcome.innerHTML = `Status: <span style="color:var(--coral);font-weight:800;">DOUBLE-FLIP FOOLED PARITY!</span> Two flips kept the count even, so <code>${dataStr}</code> slipped past.`;
+          } else {
+            exp5Outcome.innerHTML = 'Status: <span style="color:var(--emerald);font-weight:800;">NOMINAL</span> — Even parity verified. Command <code>1011</code> intact.';
+          }
+        } else {
+          // TMR: 4 groups of 3 copies
+          const grid = document.createElement('div');
+          grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0.65rem;';
+          const voted = [];
+          let anyRepaired = false;
+          let anyOverwhelmed = false;
+
+          for (let g = 0; g < 4; g++) {
+            const groupBox = document.createElement('div');
+            groupBox.style.cssText = 'background:#0D1017;border:1.5px solid #2A3142;border-radius:8px;padding:0.5rem;text-align:center;';
+            const slice = exp5Bits.slice(g * 3, g * 3 + 3);
+            const ones = slice.reduce((a, b) => a + b, 0);
+            const maj = ones >= 2 ? 1 : 0;
+            voted.push(maj);
+            const intact = slice.every(v => v === ORIG_CMD[g]);
+            if (!intact && maj === ORIG_CMD[g]) anyRepaired = true;
+            if (maj !== ORIG_CMD[g]) anyOverwhelmed = true;
+
+            const lbl = document.createElement('div');
+            lbl.style.cssText = 'font-family:var(--font-mono);font-size:0.7rem;color:var(--terminal-muted);margin-bottom:0.35rem;';
+            lbl.innerHTML = `BIT ${g} → VOTE: <strong style="color:${maj === ORIG_CMD[g] ? '#2A9D8F' : '#E84855'}">${maj}</strong>`;
+            groupBox.appendChild(lbl);
+
+            const miniRow = document.createElement('div');
+            miniRow.style.cssText = 'display:flex;gap:0.3rem;justify-content:center;';
+            for (let c = 0; c < 3; c++) {
+              const idx = g * 3 + c;
+              const b = exp5Bits[idx];
+              const flipped = b !== ORIG_CMD[g];
+              const btn = document.createElement('button');
+              btn.className = 'mini-bit' + (b ? ' is-one' : '') + (flipped ? ' is-flipped' : '');
+              btn.textContent = b;
+              btn.addEventListener('click', () => { exp5Bits[idx] ^= 1; renderExp5(); });
+              miniRow.appendChild(btn);
+            }
+            groupBox.appendChild(miniRow);
+            grid.appendChild(groupBox);
+          }
+          exp5Visual.appendChild(grid);
+
+          if (anyOverwhelmed) {
+            exp5Outcome.innerHTML = `Status: <span style="color:var(--coral);font-weight:800;">REDUNDANCY OVERWHELMED!</span> 2+ hits in the same group outvoted the true bit → <code>${voted.join('')}</code>.`;
+          } else if (anyRepaired) {
+            exp5Outcome.innerHTML = `Status: <span style="color:var(--emerald);font-weight:800;">AUTO-REPAIRED!</span> Majority vote outvoted the flipped bit(s) → Command <code>${voted.join('')}</code> saved!`;
+          } else {
+            exp5Outcome.innerHTML = 'Status: <span style="color:var(--emerald);font-weight:800;">NOMINAL</span> — All 3 copies agree. Command <code>1011</code> intact.';
+          }
+        }
+      }
+
+      document.getElementById('exp5ModeBtns').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-mode]');
+        if (!btn) return;
+        document.querySelectorAll('#exp5ModeBtns button').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        exp5Mode = btn.dataset.mode;
+        initExp5Bits();
+      });
+
+      function zapExp5(hits) {
+        for (let h = 0; h < hits; h++) {
+          const idx = Math.floor(Math.random() * exp5Bits.length);
+          exp5Bits[idx] ^= 1;
+        }
+        renderExp5();
+      }
+
+      document.getElementById('exp5Zap1Btn').addEventListener('click', () => zapExp5(1));
+      document.getElementById('exp5StormBtn').addEventListener('click', () => zapExp5(3));
+      document.getElementById('exp5ResetBtn').addEventListener('click', initExp5Bits);
+
+      document.getElementById('exp5PredBtns').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-pred]');
+        if (!btn) return;
+        document.querySelectorAll('#exp5PredBtns button').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        if (btn.dataset.pred === 'spot') {
+          exp5PredFeedback.className = 'feedback-banner show good';
+          exp5PredFeedback.textContent = 'Exactly right! Parity knows the sum is wrong, so it catches the error—but it doesn\'t know WHICH bit flipped. Test it below!';
+        } else {
+          exp5PredFeedback.className = 'feedback-banner show warn';
+          exp5PredFeedback.textContent = 'Close! Parity can detect that 1 bit flipped (because the count of 1s becomes odd), but it can\'t tell which bit was hit. Try it below!';
+        }
+      });
+
+      initExp5Bits();
+
+      /* ======================================================================
+         SECTION 6: FINAL SANDBOX — THE COSMIC RAY LAB
+         ====================================================================== */
+      const labSizeSlider = document.getElementById('labSizeSlider');
+      const labFluxSlider = document.getElementById('labFluxSlider');
+      const labProbSlider = document.getElementById('labProbSlider');
+      const labSizeVal = document.getElementById('labSizeVal');
+      const labFluxVal = document.getElementById('labFluxVal');
+      const labProbVal = document.getElementById('labProbVal');
+      const labUnprotMatrix = document.getElementById('labUnprotMatrix');
+      const labProtMatrix = document.getElementById('labProtMatrix');
+      const labProtTitle = document.getElementById('labProtTitle');
+      const labUnprotStatus = document.getElementById('labUnprotStatus');
+      const labProtStatus = document.getElementById('labProtStatus');
+      const labChartCanvas = document.getElementById('labChartCanvas');
+      const labChartCtx = labChartCanvas.getContext('2d');
+      const labAutoBtn = document.getElementById('labAutoBtn');
+
+      const FLUX_LABELS = { 1: 'Sea Level', 2: 'Airplane', 3: 'Orbit', 4: 'Solar Storm' };
+      const FLUX_STRIKES = { 1: 1, 2: 2, 3: 5, 4: 11 };
+
+      const lab = {
+        size: 32,
+        flux: 2,
+        prob: 0.35,
+        mode: 'tmr', // 'tmr' | 'parity' | 'off'
+        unprotStates: [],
+        protStates: [],
+        trials: 0,
+        strikes: 0,
+        fixed: 0,
+        unprotFails: 0,
+        protFails: 0,
+        history: [{ t: 0, u: 0, p: 0 }],
+        autoTimer: null
+      };
+
+      function resetLab() {
+        lab.trials = 0;
+        lab.strikes = 0;
+        lab.fixed = 0;
+        lab.unprotFails = 0;
+        lab.protFails = 0;
+        lab.history = [{ t: 0, u: 0, p: 0 }];
+        lab.unprotStates = Array(lab.size).fill('intact');
+        lab.protStates = Array(lab.size).fill('intact');
+        renderLabGrids();
+        updateLabMetrics();
+        drawLabChart();
+      }
+
+      function renderLabGrids() {
+        labUnprotMatrix.innerHTML = '';
+        labProtMatrix.innerHTML = '';
+
+        lab.unprotStates.forEach((st, i) => {
+          const cell = document.createElement('div');
+          cell.className = 'matrix-cell state-' + st;
+          cell.textContent = st === 'corrupt' ? '!' : '0';
+          cell.addEventListener('click', () => {
+            lab.unprotStates[i] = st === 'corrupt' ? 'intact' : 'corrupt';
+            renderLabGrids();
+          });
+          labUnprotMatrix.appendChild(cell);
+        });
+
+        lab.protStates.forEach((st, i) => {
+          const cell = document.createElement('div');
+          cell.className = 'matrix-cell state-' + st;
+          cell.textContent = st === 'corrupt' ? '!' : (st === 'fixed' ? '✓' : (st === 'detected' ? '?' : '0'));
+          cell.addEventListener('click', () => {
+            if (lab.mode === 'tmr') {
+              lab.protStates[i] = st === 'intact' ? 'fixed' : 'intact';
+            } else if (lab.mode === 'parity') {
+              lab.protStates[i] = st === 'intact' ? 'detected' : 'intact';
+            } else {
+              lab.protStates[i] = st === 'intact' ? 'corrupt' : 'intact';
+            }
+            renderLabGrids();
+          });
+          labProtMatrix.appendChild(cell);
+        });
+      }
+
+      function runLabTrial() {
+        lab.trials++;
+        lab.unprotStates = Array(lab.size).fill('intact');
+        lab.protStates = Array(lab.size).fill('intact');
+
+        const strikeCount = FLUX_STRIKES[lab.flux];
+        lab.strikes += strikeCount;
+
+        // Track hits per bit for both systems
+        const unprotFlips = new Set();
+        const protHitCounts = {};
+
+        for (let s = 0; s < strikeCount; s++) {
+          if (Math.random() < lab.prob) {
+            const idx = Math.floor(Math.random() * lab.size);
+            unprotFlips.add(idx);
+            protHitCounts[idx] = (protHitCounts[idx] || 0) + 1;
+          }
+        }
+
+        // Unprotected evaluation
+        let unprotFailed = false;
+        unprotFlips.forEach(idx => {
+          lab.unprotStates[idx] = 'corrupt';
+          unprotFailed = true;
+        });
+        if (unprotFailed) lab.unprotFails++;
+
+        // Protected evaluation
+        let protFailed = false;
+        const hitIndices = Object.keys(protHitCounts).map(Number);
+
+        if (lab.mode === 'off') {
+          hitIndices.forEach(idx => {
+            lab.protStates[idx] = 'corrupt';
+            protFailed = true;
+          });
+        } else if (lab.mode === 'parity') {
+          if (hitIndices.length === 1) {
+            lab.protStates[hitIndices[0]] = 'detected';
+            // Detected safely, no silent failure
+          } else if (hitIndices.length > 1) {
+            hitIndices.forEach(idx => { lab.protStates[idx] = 'corrupt'; });
+            protFailed = true;
+          }
+        } else {
+          // ECC / TMR: corrects single hit per bit cell; fails if 2+ hits strike the same cell
+          hitIndices.forEach(idx => {
+            if (protHitCounts[idx] === 1) {
+              lab.protStates[idx] = 'fixed';
+              lab.fixed++;
+            } else {
+              lab.protStates[idx] = 'corrupt';
+              protFailed = true;
+            }
+          });
+        }
+
+        if (protFailed) lab.protFails++;
+        lab.history.push({ t: lab.trials, u: lab.unprotFails, p: lab.protFails });
+        if (lab.history.length > 120) lab.history.shift();
+      }
+
+      function updateLabMetrics() {
+        document.getElementById('mTrials').textContent = lab.trials;
+        document.getElementById('mStrikes').textContent = lab.strikes;
+        document.getElementById('mFixed').textContent = lab.fixed;
+        document.getElementById('mUnprotFail').textContent = lab.unprotFails;
+        document.getElementById('mProtFail').textContent = lab.protFails;
+        labUnprotStatus.textContent = lab.unprotFails + ' failures';
+        labProtStatus.textContent = lab.protFails + ' failures';
+      }
+
+      function drawLabChart() {
+        const ctx = labChartCtx;
+        const W = labChartCanvas.width;
+        const H = labChartCanvas.height;
+        ctx.fillStyle = '#14171F';
+        ctx.fillRect(0, 0, W, H);
+
+        const padL = 48, padR = 20, padT = 28, padB = 28;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        // Axes
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, H - padB);
+        ctx.lineTo(W - padR, H - padB);
+        ctx.stroke();
+
+        // Legend
+        ctx.font = '11px monospace';
+        ctx.fillStyle = '#E84855';
+        ctx.fillText('■ Unprotected Failures', padL + 8, 17);
+        ctx.fillStyle = '#2A9D8F';
+        ctx.fillText('■ Protected Failures', padL + 185, 17);
+        ctx.fillStyle = '#8B949E';
+        ctx.fillText('Trials →', W - 70, H - 8);
+
+        if (lab.history.length < 2) return;
+
+        const maxY = Math.max(5, ...lab.history.map(h => Math.max(h.u, h.p)));
+        const minT = lab.history[0].t;
+        const maxT = Math.max(minT + 1, lab.history[lab.history.length - 1].t);
+
+        ctx.fillStyle = '#8B949E';
+        ctx.fillText(maxY, 8, padT + 8);
+        ctx.fillText('0', 24, H - padB);
+
+        function plotLine(key, color) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          lab.history.forEach((pt, idx) => {
+            const x = padL + ((pt.t - minT) / (maxT - minT)) * plotW;
+            const y = (H - padB) - (pt[key] / maxY) * plotH;
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
+
+        plotLine('u', '#E84855');
+        plotLine('p', '#2A9D8F');
+      }
+
+      // Lab Event Listeners
+      labSizeSlider.addEventListener('input', () => {
+        lab.size = Number(labSizeSlider.value);
+        labSizeVal.textContent = lab.size + ' bits';
+        resetLab();
+      });
+      labFluxSlider.addEventListener('input', () => {
+        lab.flux = Number(labFluxSlider.value);
+        labFluxVal.textContent = FLUX_LABELS[lab.flux];
+      });
+      labProbSlider.addEventListener('input', () => {
+        lab.prob = Number(labProbSlider.value) / 100;
+        labProbVal.textContent = labProbSlider.value + '%';
+      });
+
+      document.getElementById('labModeBtns').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-labmode]');
+        if (!btn) return;
+        document.querySelectorAll('#labModeBtns button').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        lab.mode = btn.dataset.labmode;
+        labProtTitle.textContent = lab.mode === 'tmr' ? 'PROTECTED (ECC/TMR)' : (lab.mode === 'parity' ? 'PROTECTED (PARITY)' : 'PROTECTION OFF');
+        resetLab();
+      });
+
+      document.getElementById('labRun1Btn').addEventListener('click', () => {
+        runLabTrial();
+        renderLabGrids();
+        updateLabMetrics();
+        drawLabChart();
+      });
+
+      document.getElementById('labRun25Btn').addEventListener('click', () => {
+        for (let i = 0; i < 25; i++) runLabTrial();
+        renderLabGrids();
+        updateLabMetrics();
+        drawLabChart();
+      });
+
+      labAutoBtn.addEventListener('click', () => {
+        if (lab.autoTimer) {
+          clearInterval(lab.autoTimer);
+          lab.autoTimer = null;
+          labAutoBtn.textContent = '🔁 Auto-Run: OFF';
+        } else {
+          labAutoBtn.textContent = '⏸ Auto-Run: ON';
+          lab.autoTimer = setInterval(() => {
+            runLabTrial();
+            renderLabGrids();
+            updateLabMetrics();
+            drawLabChart();
+          }, 180);
+        }
+      });
+
+      document.getElementById('labResetBtn').addEventListener('click', () => {
+        if (lab.autoTimer) {
+          clearInterval(lab.autoTimer);
+          lab.autoTimer = null;
+          labAutoBtn.textContent = '🔁 Auto-Run: OFF';
+        }
+        resetLab();
+      });
+
+      resetLab();
+
+      /* ======================================================================
+         MAIN ANIMATION LOOP
+         ====================================================================== */
+      function mainLoop() {
+        updateAndDrawIntro();
+        updateAndDrawExp2();
+        updateAndDrawShower();
+        updateAndDrawCell();
+        drawVoxelWorld();
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.onload = function () {
+        updateScrollProgress();
+        mainLoop();
+      };
+    })();
+  </script>
+</body>
+</html>
